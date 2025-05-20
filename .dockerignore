@@ -1,0 +1,51 @@
+# Ignore Python bytecode files
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/__pycache__/
+
+# Ignore virtual environment directories
+venv/
+env/
+.venv/
+.env/
+
+# Ignore Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# Ignore IDE config directories (PyCharm, VS Code, etc.)
+.idea/
+.vscode/
+
+# Ignore unnecessary files for building Docker images
+*.git
+*.gitignore
+Dockerfile
+.dockerignore
+
+# Ignore logs
+logs/
+
+# Ignore test output files
+*.cover
+coverage.xml
+nosetests.xml
+*.hypothesis/
+.cache/
+
+# Ignore data files (e.g., large datasets or models) that should be in a volume or mounted externally
+*.csv
+*.tsv
+*.json
+*.pickle
+*.h5
+*.pt
+*.pth
+
+# Ignore backup files and temporary files
+*.bak
+*.tmp
+
+# Ignore system files (macOS, Windows)
+.DS_Store
+Thumbs.db

@@ -1,0 +1,71 @@
+# Python Bytecode files
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+
+# Virtual environment directories
+venv/
+env/
+.venv/
+.env/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# PyCharm/VS Code project files
+.idea/
+.vscode/
+
+# Distribution / packaging directories
+build/
+dist/
+*.egg-info/
+
+# Pytorch model cache and checkpoints
+torch_model_cache/
+*.pt
+*.pth
+
+# OpenAI and API keys (typically in .env or other config files)
+*.env
+*.json
+*.yml
+
+# Databases and large data files
+*.sqlite3
+*.db
+*.csv
+*.tsv
+*.json
+*.pickle
+*.h5
+
+# Logs
+logs/
+*.log
+
+# Temporary files
+*.bak
+*.tmp
+
+# Docker-related files
+# .dockerignore
+
+# Test output
+*.cover
+coverage.xml
+nosetests.xml
+*.hypothesis/
+
+# Pytest cache
+.cache/
+
+# Cython debug symbols
+cython_debug/
+
+# custom
+**/data/
+**/output/
+**/archive/
+**/secrets/
