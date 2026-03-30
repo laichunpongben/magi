@@ -97,7 +97,6 @@ class Ssrn(RepositoryBase):
                 context = await self.browser.new_context(
                     user_agent=random.choice(USER_AGENTS),
                     viewport={'width': 1280, 'height': 800},
-                    ignore_https_errors=True,
                 )
                 page = await context.new_page()
 
@@ -179,7 +178,6 @@ class Ssrn(RepositoryBase):
                 context = await self.browser.new_context(
                     user_agent=random.choice(USER_AGENTS),
                     viewport={'width': 1280, 'height': 800},
-                    ignore_https_errors=True,
                 )
                 page = await context.new_page()
 

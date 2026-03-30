@@ -40,7 +40,6 @@ class Scout:
             headless=True,
             args=[
                 "--disable-gpu",
-                "--no-sandbox",
                 "--disable-blink-features=AutomationControlled"
             ]
         )
@@ -50,7 +49,6 @@ class Scout:
         self.context = await self.browser.new_context(
             user_agent=self.user_agent,
             viewport={'width': 1280, 'height': 800},
-            ignore_https_errors=True,
             # Optional: Add proxy settings if needed
             # proxy={"server": "http://myproxy.com:3128"}
         )
