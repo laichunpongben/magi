@@ -161,7 +161,7 @@ class KnowledgeBase(AgentKnowledge):
             """
 
             # Insert documents using a synchronous helper function
-            loop = asyncio.get_event_loop()
+            loop = asyncio.get_running_loop()
             await loop.run_in_executor(None, self._insert_documents_sync, insert_query, docs, document_type)
 
             logger.debug(f"Indexed {len(docs)} chunks of document in pgvector: {title}")
@@ -341,7 +341,7 @@ class KnowledgeBase(AgentKnowledge):
         logger.debug(f"Checking if source is indexed: {source}")
 
         try:
-            loop = asyncio.get_event_loop()
+            loop = asyncio.get_running_loop()
             exists = await loop.run_in_executor(
                 None,
                 self._execute_exists_query,
