@@ -4,6 +4,7 @@ import os
 import asyncio
 import logging
 import multiprocessing
+import time
 from concurrent.futures import TimeoutError
 
 from phi.vectordb.pgvector import PgVector
@@ -16,21 +17,23 @@ from config import POSTGRES_CONNECTION
 # Path to your "data" folder where PDFs are stored
 DATA_FOLDER = './data'
 
-# Ensure the use of the spawn start method for multiprocessing
-multiprocessing.set_start_method('spawn', force=True)
+# Use a scoped spawn context instead of globally overriding the start method
+mp_context = multiprocessing.get_context('spawn')
 
-def worker(task_queue, db_url, embedder, current_files, worker_id, timeout=600):
+def worker(task_queue, db_url, current_files, worker_id, timeout=600):
     """
     Process files from the task queue.
 
     Args:
         task_queue (Queue): Queue to pull tasks from.
         db_url (str): Database connection URL.
-        embedder: Embedding model for vectorization.
         current_files (dict): Shared dictionary to track current file per worker.
         worker_id (int): Unique identifier for the worker.
         timeout (int): Timeout in seconds for processing each task.
     """
+    # Initialize embedder inside the worker process to avoid pickling issues
+    embedder = get_embedder()
+
     # Initialize PgVector and KnowledgeBase in the worker process
     vector_db = PgVector(
         table_name="documents",
@@ -67,7 +70,7 @@ def worker(task_queue, db_url, embedder, current_files, worker_id, timeout=600):
             # Remove the entry from the shared dictionary after processing
             current_files.pop(worker_id, None)
 
-def process_with_timeout(kb_local, file_info, timeout):
+async def process_with_timeout(kb_local, file_info, timeout):
     """
     Handle processing with timeout using asyncio.
 
@@ -81,40 +84,38 @@ def process_with_timeout(kb_local, file_info, timeout):
     """
     async def process():
         await kb_local.handle_pdf_file(file_info)
-    
+
     try:
-        # Use asyncio.run with timeout
-        return asyncio.wait_for(process(), timeout=timeout)
+        return await asyncio.wait_for(process(), timeout=timeout)
     except asyncio.TimeoutError:
         raise TimeoutError(f"Processing the file {file_info['file_name']} took too long and was cancelled.")
 
-def process_files_in_parallel(pdf_files, db_url, embedder, num_workers=None):
+def process_files_in_parallel(pdf_files, db_url, num_workers=None):
     """
     Add tasks to the queue and spawn worker processes.
 
     Args:
         pdf_files (list): List of PDF file information dictionaries.
         db_url (str): Database connection URL.
-        embedder: Embedding model for vectorization.
         num_workers (int, optional): Number of worker processes. Defaults to 4.
     """
     if num_workers is None:
         num_workers = 4
 
     # Create a Manager for shared state
-    with multiprocessing.Manager() as manager:
+    with mp_context.Manager() as manager:
         # Shared dictionary to track current file per worker
         current_files = manager.dict()
 
         # Create a queue to hold tasks
-        task_queue = multiprocessing.Queue()
+        task_queue = mp_context.Queue()
 
         # Spawn the worker processes
         processes = []
         for worker_id in range(num_workers):
-            p = multiprocessing.Process(
-                target=worker, 
-                args=(task_queue, db_url, embedder, current_files, worker_id)
+            p = mp_context.Process(
+                target=worker,
+                args=(task_queue, db_url, current_files, worker_id)
             )
             p.start()
             processes.append((p, worker_id))
@@ -127,11 +128,14 @@ def process_files_in_parallel(pdf_files, db_url, embedder, num_workers=None):
         for _ in range(num_workers):
             task_queue.put(None)
 
-        # Wait for processes to complete without imposing a per-process timeout
+        # Wait for processes to complete and check for crashes
         for p, worker_id in processes:
-            p.join()  # Wait indefinitely for the process to finish
+            p.join()
 
-            # No per-process timeout; rely solely on per-file timeouts within workers
+            if p.exitcode != 0:
+                logger.error(
+                    f"Worker {worker_id} (pid {p.pid}) exited with code {p.exitcode}"
+                )
 
 def log_current_files(current_files):
     """
@@ -165,8 +169,12 @@ async def index_pdfs_from_folder(kb: KnowledgeBase):
         }
         file_info_list.append(file_info)
 
-    # Process files in parallel using the task queue
-    process_files_in_parallel(file_info_list, POSTGRES_CONNECTION, get_embedder())
+    # Process files in parallel using the task queue, run in executor to avoid
+    # blocking the event loop
+    loop = asyncio.get_running_loop()
+    await loop.run_in_executor(
+        None, process_files_in_parallel, file_info_list, POSTGRES_CONNECTION
+    )
 
 async def index_pdfs():
     # Initialize the KnowledgeBase (no need to pass it to the worker)
