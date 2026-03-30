@@ -156,13 +156,16 @@ async def load_references_needing_download(repository: str, limit: int = 100, of
 async def save_or_update_reference(reference: Reference):
     """Save or update the reference in the DB by matching certain fields."""
     async with SessionLocal() as session:
-        query = select(Reference).filter(
-            Reference.title == reference.title,
-            Reference.authors == reference.authors,
-            Reference.year == reference.year,
-            Reference.citation == reference.citation,
-            Reference.url == reference.url
-        )
+        if reference.id is not None:
+            query = select(Reference).filter(Reference.id == reference.id)
+        else:
+            query = select(Reference).filter(
+                Reference.title == reference.title,
+                Reference.authors == reference.authors,
+                Reference.year == reference.year,
+                Reference.citation == reference.citation,
+                Reference.url == reference.url,
+            )
         result = await session.execute(query)
         existing = result.scalar()
 
