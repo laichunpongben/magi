@@ -1,10 +1,47 @@
 # utils/url_helper.py
 
+import ipaddress
 import re
+import socket
 from typing import List, Optional
 from urllib.parse import urlparse, urlunparse, quote, unquote
 
 from utils.logging_helper import logger
+
+
+def _is_private_ip(host: str) -> bool:
+    """
+    Check whether a hostname or IP address resolves to a private/reserved IP range.
+
+    Blocks IPv4: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16,
+          0.0.0.0/8
+    Blocks IPv6: ::1, fe80::/10, fc00::/7
+
+    Args:
+        host: A hostname or IP address string.
+
+    Returns:
+        True if the address is private/reserved, False otherwise.
+    """
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        # Not a literal IP; try resolving the hostname.
+        try:
+            resolved = socket.getaddrinfo(host, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
+            for family, _type, _proto, _canonname, sockaddr in resolved:
+                ip_str = sockaddr[0]
+                try:
+                    addr = ipaddress.ip_address(ip_str)
+                    if addr.is_private or addr.is_reserved or addr.is_loopback or addr.is_link_local:
+                        return True
+                except ValueError:
+                    continue
+            return False
+        except socket.gaierror:
+            return False
+
+    return addr.is_private or addr.is_reserved or addr.is_loopback or addr.is_link_local
 
 def is_valid_url(url: str) -> bool:
     """
@@ -22,8 +59,6 @@ def is_valid_url(url: str) -> bool:
         r'^(?P<scheme>https?://)'  # scheme
         r'(?P<host>('
             r'(?P<domain>([A-Za-z0-9-]+\.)+[A-Za-z]{2,})'  # domain
-            r'|'
-            r'localhost'  # localhost
             r'|'
             r'\[(?P<ipv6>[A-Fa-f0-9:]+)\]'  # IPv6
         r'))'
@@ -44,6 +79,13 @@ def is_valid_url(url: str) -> bool:
             except ValueError:
                 logger.debug(f"Port '{port}' is not a valid integer.")
                 return False
+
+        # Block private/reserved IP ranges (SSRF protection)
+        host = match.group('domain') or match.group('ipv6')
+        if host and _is_private_ip(host):
+            logger.debug(f"URL '{url}' points to a private/reserved IP. Rejected.")
+            return False
+
         logger.debug(f"URL '{url}' is valid.")
         return True
     else:
@@ -92,10 +134,10 @@ def extract_valid_urls(content: str, entity_urls: Optional[List[str]] = None) ->
         cleaned_url = url.rstrip('.,;!?)"]\'')
         logger.debug(f"URL after stripping punctuation: '{cleaned_url}'")
 
-        # If URL doesn't have a scheme, prepend 'https://'
+        # Reject URLs without an explicit scheme instead of guessing
         if not re.match(r'^https?://', cleaned_url, re.IGNORECASE):
-            cleaned_url = 'https://' + cleaned_url
-            logger.debug(f"URL after prepending scheme: '{cleaned_url}'")
+            logger.debug(f"URL '{cleaned_url}' has no scheme. Rejected.")
+            continue
 
         # Validate URL
         if is_valid_url(cleaned_url):
