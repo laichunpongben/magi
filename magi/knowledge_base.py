@@ -4,7 +4,7 @@ import logging
 from typing import List, Optional, Iterator, Dict, Any
 import json
 import asyncio
-from hashlib import md5
+from hashlib import sha256
 import re
 import io
 import os
@@ -639,16 +639,16 @@ async def download_file(file_url: str) -> Optional[bytes]:
 
 def _compute_content_hash(content: str) -> str:
     """
-    Compute the MD5 hash of the content.
+    Compute the SHA-256 hash of the content.
 
     Args:
         content (str): The content to hash.
 
     Returns:
-        str: The MD5 hash of the content.
+        str: The SHA-256 hash of the content.
     """
     cleaned_content = _clean_content(content)
-    return md5(cleaned_content.encode()).hexdigest()
+    return sha256(cleaned_content.encode()).hexdigest()
 
 def _clean_content(content: str) -> str:
     """
@@ -689,10 +689,10 @@ def _dedup_documents(documents: List[Document]) -> List[Document]:
     seen = set()
     unique_documents = []
     for doc in documents:
-        # Extract content_hash and chunk number from meta_data
-        hash_ = _compute_content_hash(doc.content)
-        if hash_ not in seen:
-            seen.add(hash_)
+        # Use the document's stored ID for deduplication instead of recomputing the hash
+        doc_key = doc.id or doc.meta_data.get('content_hash') or _compute_content_hash(doc.content)
+        if doc_key not in seen:
+            seen.add(doc_key)
             unique_documents.append(doc)
         else:
             logger.debug(f"Duplicate found: source={doc.meta_data['source']}, chunk={doc.meta_data['chunk']}. Skipping document ID: {doc.id}")
