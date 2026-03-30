@@ -46,6 +46,8 @@ class VerifiedReference(Base):
         UniqueConstraint('id', 'repository', name='unique_verified_reference'),
     )
 
-engine = create_engine(POSTGRES_CONNECTION, echo=True)
-Base.metadata.create_all(engine)
+def init_db():
+    engine = create_engine(POSTGRES_CONNECTION, echo=True)
+    Base.metadata.create_all(engine)
+    return engine
 

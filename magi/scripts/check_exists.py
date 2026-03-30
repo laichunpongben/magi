@@ -8,4 +8,5 @@ async def check():
         return True
     return False
 
-print(asyncio.run(check()))
+if __name__ == "__main__":
+    print(asyncio.run(check()))

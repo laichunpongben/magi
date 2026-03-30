@@ -23,10 +23,14 @@ from editor import (
 )
 from summarizer import summarize_pdfs
 from bookman import monitor
+from models import init_db
 from utils.logging_helper import logger
 
 # Load environment variables
 load_dotenv()
+
+# Initialize database engine and create tables
+init_db()
 
 @dataclass
 class TaskConfig:
