@@ -12,22 +12,20 @@ def normalize_pattern(pattern):
     """Normalize exclusion patterns by removing trailing slashes."""
     return pattern.rstrip('/')
 
-def match_recursive(pattern, item):
-    """Match the item recursively using the `**` wildcard."""
-    if '**' in pattern:
-        # Strip off the ** and use fnmatch for the remaining part
-        parts = pattern.split('**')
-        first_part = parts[0]
-        last_part = parts[-1]
-        
-        # Check if the beginning matches and the ending matches
-        if item.startswith(first_part) and item.endswith(last_part):
-            return True
-        
-        return False
-    else:
-        # No ** in the pattern, use fnmatch directly
+def match_recursive(item: str, pattern: str) -> bool:
+    """Match a path against a glob pattern with ** support."""
+    # Normalize both
+    item = item.replace('\\', '/')
+    pattern = pattern.replace('\\', '/')
+    # Use fnmatch for simple patterns
+    if '**' not in pattern:
         return fnmatch.fnmatch(item, pattern)
+    # For ** patterns, check if any path suffix matches the non-** part
+    parts = pattern.split('**/')
+    if len(parts) == 2 and parts[0] == '':
+        # Pattern like **/*.pyc or **/__pycache__
+        return fnmatch.fnmatch(item, parts[1]) or fnmatch.fnmatch(os.path.basename(item), parts[1])
+    return fnmatch.fnmatch(item, pattern)
 
 def get_project_structure(path, prefix='', exclude_patterns=None):
     if exclude_patterns is None:
@@ -43,7 +41,7 @@ def get_project_structure(path, prefix='', exclude_patterns=None):
         item_path = os.path.join(path, item)
         
         # Skip items that match the exclusion patterns
-        if any(match_recursive(pattern, item) for pattern in normalized_patterns):
+        if any(match_recursive(item, pattern) for pattern in normalized_patterns):
             continue
         
         if os.path.isdir(item_path):
@@ -74,7 +72,7 @@ def concat_python_files(path, exclude_patterns=None, add_header=False):
         item_path = os.path.join(path, item)
         
         # Skip items that match the exclusion patterns
-        if any(match_recursive(pattern, item) for pattern in normalized_patterns):
+        if any(match_recursive(item, pattern) for pattern in normalized_patterns):
             continue
         
         if os.path.isdir(item_path):
@@ -112,7 +110,7 @@ def review(tree: str, code: str):
     return response.content
 
 if __name__ == "__main__":
-    project_path = "/home/ben/github/magi"
+    project_path = os.environ.get("CODE_REVIEWER_PROJECT_PATH", os.getcwd())
     
     # Define exclusion patterns (e.g., exclude folders 'test' and 'docs', and any other subfolders using **)
     exclude_patterns = [
