@@ -27,30 +27,31 @@ def get_llm_model(model_id=None, api_key=None, **kwargs):
 
     logger.debug(f"Selecting LLM model based on provider: {provider}")
 
-    # Use the provided api_key if available, otherwise fall back to the default
     model_id = model_id or OPENAI_MODEL
-    api_key = api_key or OPENAI_API_KEY or GOOGLE_API_KEY
 
     if provider == "openai":
-        if not api_key:
-            logger.error("API key is missing.")
-            raise ValueError("API key is not set in config.py, environment variables, or provided as an argument.")
+        resolved_key = api_key or OPENAI_API_KEY
+        if not resolved_key:
+            logger.error("OPENAI_API_KEY is missing.")
+            raise ValueError("OPENAI_API_KEY is not set in environment variables or provided as an argument.")
         logger.debug("Using OpenAI LLM model.")
-        return OpenAIChat(id=model_id, api_key=api_key, **kwargs)
+        return OpenAIChat(id=model_id, api_key=resolved_key, **kwargs)
 
     elif provider == "gemini":
-        if not GOOGLE_API_KEY:
+        resolved_key = api_key or GOOGLE_API_KEY
+        if not resolved_key:
             logger.error("GOOGLE_API_KEY is missing.")
-            raise ValueError("GOOGLE_API_KEY is not set in config.py or environment variables.")
+            raise ValueError("GOOGLE_API_KEY is not set in environment variables or provided as an argument.")
         logger.info("Using Gemini LLM model.")
-        return Gemini(id="gemini-2.0-flash-exp", api_key=GOOGLE_API_KEY)
-        # return Gemini(id="gemini-2.0-flash-thinking-exp-1219", api_key=GOOGLE_API_KEY)
+        return Gemini(id="gemini-2.0-flash-exp", api_key=resolved_key)
+        # return Gemini(id="gemini-2.0-flash-thinking-exp-1219", api_key=resolved_key)
     else:
         logger.warning(f"Unsupported LLM_PROVIDER '{LLM_PROVIDER}'. Defaulting to OpenAI.")
-        if not api_key:
-            logger.error("API key is missing.")
-            raise ValueError("API key is not set in config.py, environment variables, or provided as an argument.")
-        return OpenAIChat(id=OPENAI_MODEL, api_key=api_key, **kwargs)
+        resolved_key = api_key or OPENAI_API_KEY
+        if not resolved_key:
+            logger.error("OPENAI_API_KEY is missing.")
+            raise ValueError("OPENAI_API_KEY is not set in environment variables or provided as an argument.")
+        return OpenAIChat(id=OPENAI_MODEL, api_key=resolved_key, **kwargs)
 
 
 def get_embedder(model_id=None, api_key=None):
