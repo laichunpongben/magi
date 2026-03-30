@@ -26,6 +26,7 @@ async def migrate_data_to_db(json_file_path):
             if 'url' not in item:
                 continue
 
+            year = None
             if item['year'] is not None:
                 year = int(item['year'])
 
