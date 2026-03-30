@@ -1,13 +1,8 @@
 # editor.py
 
 import asyncio
-import logging
 import json
 from typing import List, Dict, Optional
-
-# Disable SQLAlchemy logging
-sqlalchemy_logger = logging.getLogger('sqlalchemy.engine.Engine')
-sqlalchemy_logger.disabled = True
 
 from phi.agent import RunResponse
 

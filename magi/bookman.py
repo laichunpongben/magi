@@ -5,26 +5,15 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func
 from sqlalchemy.future import select
 from sqlalchemy import func, case
 import aiofiles
 
 from models import Reference
+from db import SessionLocal
 from utils.logging_helper import logger
-from config import POSTGRES_CONNECTION
-
-# Create an async engine
-engine = create_async_engine(POSTGRES_CONNECTION, echo=False)
-
-# Create a sessionmaker factory
-SessionLocal = sessionmaker(
-    bind=engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-)
 
 async def get_counts(session: AsyncSession):
     """

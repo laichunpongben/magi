@@ -1,21 +1,12 @@
 # reference_service.py
 
-import logging
 from typing import Optional
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.future import select
 
 from models import Reference
-from config import POSTGRES_CONNECTION
+from db import SessionLocal
 from utils.logging_helper import logger
-
-sqlalchemy_logger = logging.getLogger('sqlalchemy.engine.Engine')
-sqlalchemy_logger.disabled = True
-
-engine = create_async_engine(POSTGRES_CONNECTION, echo=True)
-SessionLocal = sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
 repository_filters = {
     'arxiv': Reference.url.contains('arxiv.org'),
