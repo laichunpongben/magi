@@ -624,6 +624,13 @@ async def download_file(file_url: str) -> Optional[bytes]:
     Returns:
         Optional[bytes]: The content of the file as bytes, or None if failed.
     """
+    from urllib.parse import urlparse as _urlparse
+
+    parsed = _urlparse(file_url)
+    if parsed.scheme not in ("http", "https"):
+        logger.error(f"Blocked download_file request with disallowed scheme '{parsed.scheme}': {file_url}")
+        return None
+
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(file_url) as response:
