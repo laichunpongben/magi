@@ -7,9 +7,7 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy import func
-from sqlalchemy.future import select
-from sqlalchemy import func, case
+from sqlalchemy import func, case, select
 import aiofiles
 
 from models import Reference

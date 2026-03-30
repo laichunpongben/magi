@@ -5,7 +5,7 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.future import select
+from sqlalchemy import select
 
 from models import Reference
 from config import POSTGRES_CONNECTION
