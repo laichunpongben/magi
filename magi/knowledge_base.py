@@ -27,6 +27,29 @@ from utils.logging_helper import logger
 # MAX_CHUNK_SIZE = 8192  # bytes
 MAX_CHUNK_SIZE = 2048  # bytes
 
+_SAFE_IDENTIFIER_RE = re.compile(r'^[a-zA-Z0-9_]+$')
+
+
+def _validate_sql_identifier(name: str) -> str:
+    """Validate that a SQL identifier contains only safe characters.
+
+    Args:
+        name: The identifier to validate (schema or table name).
+
+    Returns:
+        The validated identifier.
+
+    Raises:
+        ValueError: If the identifier contains characters other than
+            alphanumerics and underscores.
+    """
+    if not _SAFE_IDENTIFIER_RE.match(name):
+        raise ValueError(
+            f"Unsafe SQL identifier: {name!r}. "
+            "Only alphanumeric characters and underscores are allowed."
+        )
+    return name
+
 
 class KnowledgeBase(AgentKnowledge):
     """
@@ -139,6 +162,10 @@ class KnowledgeBase(AgentKnowledge):
             if not docs:
                 logger.error("No valid document chunks to insert after embedding generation.")
                 return
+
+            # Validate identifiers before interpolating into SQL
+            _validate_sql_identifier(self.vector_db.schema)
+            _validate_sql_identifier(self.vector_db.table_name)
 
             # Prepare SQL statement with ON CONFLICT clause, including 'document_type'
             insert_query = f"""
@@ -336,6 +363,8 @@ class KnowledgeBase(AgentKnowledge):
         Returns:
             bool: True if the source is already indexed, False otherwise.
         """
+        _validate_sql_identifier(self.vector_db.schema)
+        _validate_sql_identifier(self.vector_db.table_name)
         query = f"SELECT EXISTS(SELECT 1 FROM {self.vector_db.schema}.{self.vector_db.table_name} WHERE meta_data->>'source' = :source)"
         
         logger.debug(f"Checking if source is indexed: {source}")
