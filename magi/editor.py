@@ -218,11 +218,11 @@ async def process_reference(reference: Reference):
 
 async def edit_refs(load_ref_func: callable):
     logger.info("Starting editor.py script...")
-    offset = 0
+    last_id = None
     limit = 100
     try:
         while True:
-            refs = await load_ref_func(repository=None, limit=limit, offset=offset)
+            refs = await load_ref_func(repository=None, limit=limit, last_id=last_id)
             if not refs:
                 logger.info("No unverified references found.")
                 break
@@ -232,7 +232,7 @@ async def edit_refs(load_ref_func: callable):
             for ref in refs:
                 # Immediately check for cancellation
                 await asyncio.sleep(0)  # Yield control to allow cancellation
-                
+
                 try:
                     await process_reference(ref)
                 except asyncio.CancelledError:
@@ -241,7 +241,7 @@ async def edit_refs(load_ref_func: callable):
                 except Exception as e:
                     logger.error(f"Error processing Reference ID: {e}")
 
-            offset += limit
+            last_id = refs[-1].id
     except asyncio.CancelledError:
         logger.info("edit_refs received cancellation. Exiting...")
         raise
