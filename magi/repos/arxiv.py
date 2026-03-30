@@ -3,6 +3,7 @@
 import os
 import re
 import random
+from pathlib import Path, PurePath
 from typing import Optional
 
 import aiofiles
@@ -107,9 +108,11 @@ class Arxiv(RepositoryBase):
 
         async with response:
             if response.status == 200:
-                pdf_filename = os.path.join(
-                    self.download_path, f"{url.split('/')[-1]}.pdf"
-                )
+                filename = PurePath(url.split('/')[-1]).name
+                pdf_path = Path(self.download_path).resolve() / f"{filename}.pdf"
+                if not str(pdf_path).startswith(str(Path(self.download_path).resolve())):
+                    raise ValueError(f"Path traversal detected: {filename}")
+                pdf_filename = str(pdf_path)
                 try:
                     async with aiofiles.open(pdf_filename, 'wb') as f:
                         content = await response.read()

@@ -4,6 +4,7 @@ import os
 import re
 import random
 import asyncio
+from pathlib import Path
 from typing import Optional
 
 import aiofiles
@@ -190,7 +191,10 @@ class Ssrn(RepositoryBase):
                     nonlocal downloaded_filename, success
                     try:
                         filename = f"ssrn-{abstract_id}.pdf"
-                        await download.save_as(os.path.join(self.download_path, filename))
+                        pdf_path = Path(self.download_path).resolve() / filename
+                        if not str(pdf_path).startswith(str(Path(self.download_path).resolve())):
+                            raise ValueError(f"Path traversal detected: {abstract_id}")
+                        await download.save_as(str(pdf_path))
                         downloaded_filename = filename
                         success = True
                         download_event.set()
