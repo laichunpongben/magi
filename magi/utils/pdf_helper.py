@@ -1,8 +1,6 @@
 # pdf_helper.py
 
 import io
-import os
-import tempfile
 import warnings
 import asyncio
 from typing import Optional, Container, BinaryIO, cast
@@ -33,18 +31,9 @@ def _extract_text_pymupdf(pdf_file: FileOrName) -> str:
     Returns:
         str: Extracted text from the PDF file.
     """
-    # Use a temporary file to work around the issue with fitz opening BytesIO objects
-    with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-        temp_file.write(pdf_file.read())  # Write the pdf_bytes to a temporary file
-        temp_file.close()  # Ensure the file is closed
-
-        # Open the temporary file with fitz
-        with fitz.open(temp_file.name) as doc:
-            text = ""
-            for page in doc:
-                text += page.get_text("text")  # Extract text
-        # Delete the temporary file after processing
-        os.remove(temp_file.name)
+    # Open directly from bytes in memory — no temp file needed
+    with fitz.open(stream=pdf_file.read(), filetype="pdf") as doc:
+        text = "".join(page.get_text("text") for page in doc)
 
     return text
 
