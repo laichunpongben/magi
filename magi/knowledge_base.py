@@ -48,23 +48,27 @@ class KnowledgeBase(AgentKnowledge):
         sentences = re.split(r'(?<=[.!?]) +', content)
         chunks = []
         current_chunk = ""
+        current_size = 0  # track bytes incrementally
         for sentence in sentences:
             # Encode to bytes to accurately measure size
-            sentence_size = len(sentence.encode('utf-8'))
-            current_size = len(current_chunk.encode('utf-8'))
-            if current_size + sentence_size + 1 <= max_size:
+            sentence_bytes = len(sentence.encode('utf-8'))
+            separator_bytes = 1 if current_chunk else 0
+            if current_size + separator_bytes + sentence_bytes <= max_size:
                 current_chunk += " " + sentence if current_chunk else sentence
+                current_size += separator_bytes + sentence_bytes
             else:
                 if current_chunk:
                     chunks.append(current_chunk)
                 # Start new chunk with the current sentence
-                if sentence_size <= max_size:
+                if sentence_bytes <= max_size:
                     current_chunk = sentence
+                    current_size = sentence_bytes
                 else:
                     # If single sentence exceeds max_size, split it
                     split_sentences = [sentence[i:i+max_size] for i in range(0, len(sentence), max_size)]
                     chunks.extend(split_sentences[:-1])
                     current_chunk = split_sentences[-1]
+                    current_size = len(current_chunk.encode('utf-8'))
         if current_chunk:
             chunks.append(current_chunk)
         logger.debug(f"Total chunks created: {len(chunks)}")
