@@ -105,8 +105,9 @@ async def run_verifier(repository_name: str, max_concurrent_tasks: int = 4):
                 async with asyncio.TaskGroup() as tg:
                     for r in refs:
                         tg.create_task(_verify_with_semaphore(r, repository, semaphore))
-            except Exception as e:
-                logger.error(f"Error verifying references batch: {e}")
+            except* Exception as eg:
+                for exc in eg.exceptions:
+                    logger.error(f"Error verifying reference in batch: {exc}")
                 continue
 
             offset += limit
