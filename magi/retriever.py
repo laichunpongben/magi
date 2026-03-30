@@ -5,18 +5,11 @@ import asyncio
 import json
 import random
 from typing import Optional
-import logging
-
-# Disable SQLAlchemy logging
-sqlalchemy_logger = logging.getLogger('sqlalchemy.engine.Engine')
-sqlalchemy_logger.disabled = True
 
 from dotenv import load_dotenv
 from pydantic import BaseModel
 from phi.agent import RunResponse
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.future import select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -26,18 +19,9 @@ from llm_agents import (
     setup_search_agent,
     setup_structured_output_agent,
 )
+from db import SessionLocal
 from utils.logging_helper import logger
-from config import POSTGRES_CONNECTION, OPENAI_API_KEY
-
-# Create an async engine
-engine = create_async_engine(POSTGRES_CONNECTION, echo=True)
-
-# Use AsyncSession instead of Session
-SessionLocal = sessionmaker(
-    bind=engine,
-    class_=AsyncSession,  # Use AsyncSession for async queries
-    expire_on_commit=False,
-)
+from config import OPENAI_API_KEY
 
 # Define function to ask questions via the combined agent and return structured output
 async def rag(prompt: str, api_key: Optional[str] = None, response_format: Optional[BaseModel] = None):
