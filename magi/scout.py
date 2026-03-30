@@ -23,38 +23,45 @@ class Scout:
         self.playwright = None
         self.browser = None
         self.context = None
+        self._init_lock = asyncio.Lock()
 
     async def __aenter__(self):
         """
         Asynchronous context manager entry.
         Initializes Playwright and launches the browser.
         """
-        self.playwright = await async_playwright().start()
-        logger.debug("Playwright started.")
+        if self.playwright and self.browser and self.context:
+            return self
+        async with self._init_lock:
+            if not self.playwright:
+                self.playwright = await async_playwright().start()
+                logger.debug("Playwright started.")
 
-        # Select a random user agent
-        self.user_agent = random.choice(USER_AGENTS)
+            if not self.browser:
+                # Select a random user agent
+                self.user_agent = random.choice(USER_AGENTS)
 
-        # Launch the browser with additional arguments to mimic a real browser
-        self.browser = await self.playwright.chromium.launch(
-            headless=True,
-            args=[
-                "--disable-gpu",
-                "--no-sandbox",
-                "--disable-blink-features=AutomationControlled"
-            ]
-        )
-        logger.debug("Browser launched with headless mode.")
+                # Launch the browser with additional arguments to mimic a real browser
+                self.browser = await self.playwright.chromium.launch(
+                    headless=True,
+                    args=[
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--disable-blink-features=AutomationControlled"
+                    ]
+                )
+                logger.debug("Browser launched with headless mode.")
 
-        # Create a new browser context with the selected user agent
-        self.context = await self.browser.new_context(
-            user_agent=self.user_agent,
-            viewport={'width': 1280, 'height': 800},
-            ignore_https_errors=True,
-            # Optional: Add proxy settings if needed
-            # proxy={"server": "http://myproxy.com:3128"}
-        )
-        logger.debug("Browser context created with user-agent: %s", self.user_agent)
+            if not self.context:
+                # Create a new browser context with the selected user agent
+                self.context = await self.browser.new_context(
+                    user_agent=self.user_agent,
+                    viewport={'width': 1280, 'height': 800},
+                    ignore_https_errors=True,
+                    # Optional: Add proxy settings if needed
+                    # proxy={"server": "http://myproxy.com:3128"}
+                )
+                logger.debug("Browser context created with user-agent: %s", self.user_agent)
 
         return self
 

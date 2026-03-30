@@ -1,5 +1,6 @@
 # arxiv.py
 
+import asyncio
 import os
 import re
 import random
@@ -26,11 +27,15 @@ class Arxiv(RepositoryBase):
             download_path=download_path
         )
         self.session: Optional[aiohttp.ClientSession] = None
+        self._session_lock = asyncio.Lock()
 
     async def __aenter__(self):
-        if not self.session:
-            self.session = aiohttp.ClientSession()
-            logger.debug("Arxiv ClientSession initialized.")
+        if self.session:
+            return self
+        async with self._session_lock:
+            if not self.session:
+                self.session = aiohttp.ClientSession()
+                logger.debug("Arxiv ClientSession initialized.")
         return self
 
     async def __aexit__(self, exc_type, exc, tb):

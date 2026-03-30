@@ -28,19 +28,23 @@ class Ssrn(RepositoryBase):
         # Initialize Playwright browser once for the downloader instance
         self.playwright = None
         self.browser = None
+        self._init_lock = asyncio.Lock()
 
     async def initialize_playwright(self):
         """Initialize Playwright browser with reduced logging."""
-        if not self.playwright:
-            self.playwright = await async_playwright().start()
-            logger.debug("Playwright started.")
-        if not self.browser:
-            logger.debug("Launching browser with reduced logging.")
-            self.browser = await self.playwright.chromium.launch(
-                headless=True,
-                args=["--log-level=2"]  # Set log level to ERROR
-            )
-            logger.debug("Browser launched with reduced logging.")
+        if self.playwright and self.browser:
+            return
+        async with self._init_lock:
+            if not self.playwright:
+                self.playwright = await async_playwright().start()
+                logger.debug("Playwright started.")
+            if not self.browser:
+                logger.debug("Launching browser with reduced logging.")
+                self.browser = await self.playwright.chromium.launch(
+                    headless=True,
+                    args=["--log-level=2"]  # Set log level to ERROR
+                )
+                logger.debug("Browser launched with reduced logging.")
 
     async def close_playwright(self):
         """Close Playwright browser."""
@@ -186,6 +190,9 @@ class Ssrn(RepositoryBase):
                 download_event = asyncio.Event()
                 downloaded_filename = None
 
+                # Thread-safety note: success and downloaded_filename are set only
+                # inside handle_download, and the caller awaits download_event before
+                # reading them, so the Event provides the necessary synchronization.
                 async def handle_download(download):
                     nonlocal downloaded_filename, success
                     try:
