@@ -190,7 +190,11 @@ async def summarize_pdfs():
                     logger.info(f"DOI: {doi}")
 
                     # Summarize the abstract asynchronously
-                    summary = await summarize_abstract(abstract)
+                    if abstract:
+                        summary = await summarize_abstract(abstract)
+                    else:
+                        logger.warning(f"No abstract found for {filename}, skipping summarization")
+                        summary = None
                     logger.info(f"SUMMARY: {summary}")
 
                     # Store the result in the database asynchronously

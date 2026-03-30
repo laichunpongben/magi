@@ -7,6 +7,8 @@ import random
 from typing import Optional
 import logging
 
+from pydantic import ValidationError
+
 # Disable SQLAlchemy logging
 sqlalchemy_logger = logging.getLogger('sqlalchemy.engine.Engine')
 sqlalchemy_logger.disabled = True
@@ -54,9 +56,18 @@ async def rag(prompt: str, api_key: Optional[str] = None, response_format: Optio
 
     logger.info(structured_response.content)
 
-    response_json = json.loads(structured_response.content)
-    
-    return response_json
+    try:
+        response_json = json.loads(structured_response.content)
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse LLM response as JSON: {e}")
+        return None
+
+    try:
+        validated = response_format.model_validate(response_json)
+        return validated.model_dump()
+    except ValidationError as e:
+        logger.error(f"LLM response failed Pydantic validation: {e}")
+        return None
 
 # Function to generate the prompt dynamically
 def prompt_get_references(subject: str, num_references: int):
