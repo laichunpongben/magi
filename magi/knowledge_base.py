@@ -184,38 +184,34 @@ class KnowledgeBase(AgentKnowledge):
                 with sess.begin():
                     overall_result = None
                     for doc in docs:
-                        try:
-                            filters = doc.meta_data.get('filters', {})
-                            result = sess.execute(
-                                text(insert_query),
-                                {
-                                    "id": doc.id,
-                                    "name": doc.name,
-                                    "meta_data": json.dumps(doc.meta_data),
-                                    "filters": json.dumps(filters) if filters else '{}',
-                                    "content": doc.content,
-                                    "embedding": json.dumps(doc.embedding),
-                                    "usage": json.dumps(doc.meta_data.get('usage', {})),
-                                    "content_hash": _compute_content_hash(doc.content),
-                                    "document_type": document_type
-                                }
-                            )
-                            
-                            # Keep track of the last insert result, or aggregate results
-                            overall_result = result
+                        filters = doc.meta_data.get('filters', {})
+                        result = sess.execute(
+                            text(insert_query),
+                            {
+                                "id": doc.id,
+                                "name": doc.name,
+                                "meta_data": json.dumps(doc.meta_data),
+                                "filters": json.dumps(filters) if filters else '{}',
+                                "content": doc.content,
+                                "embedding": json.dumps(doc.embedding),
+                                "usage": json.dumps(doc.meta_data.get('usage', {})),
+                                "content_hash": _compute_content_hash(doc.content),
+                                "document_type": document_type
+                            }
+                        )
 
-                            if result.rowcount > 0:
-                                logger.debug(f"Successfully inserted document with ID: {doc.id}")
-                            else:
-                                logger.warning(f"No rows affected for document ID: {doc.id}")
-                            
-                        except Exception as e:
-                            logger.error(f"Error inserting document ID {doc.id}: {e}")
-                            continue
+                        overall_result = result
 
-                    return overall_result  # Or return something meaningful after the loop
+                        if result.rowcount > 0:
+                            logger.debug(f"Successfully inserted document with ID: {doc.id}")
+                        else:
+                            logger.warning(f"No rows affected for document ID: {doc.id}")
+
+                    return overall_result
         except Exception as e:
-            logger.error(f"Error during document insertion: {e}")
+            doc_ids = [doc.id for doc in docs]
+            logger.error(f"Error during document insertion for batch {doc_ids}: {e}")
+            raise
 
     async def get_embedding_with_retries(self, embedder, text, retries=3, delay=2):
         """
