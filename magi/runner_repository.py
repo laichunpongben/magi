@@ -92,12 +92,12 @@ async def run_verifier(repository_name: str, max_concurrent_tasks: int = 4):
         logger.debug(f"Starting verification for {repository_name} with concurrency={max_concurrent_tasks}")
         semaphore = asyncio.Semaphore(max_concurrent_tasks)
 
-        offset = 0
+        last_id = None
         limit = 100
 
         # Loop through the DB results in batches
         while True:
-            refs = await load_unverified_references(repository_name, limit, offset)
+            refs = await load_unverified_references(repository_name, limit, last_id=last_id)
             if not refs:
                 break
 
@@ -109,7 +109,7 @@ async def run_verifier(repository_name: str, max_concurrent_tasks: int = 4):
                 logger.error(f"Error verifying references batch: {e}")
                 continue
 
-            offset += limit
+            last_id = refs[-1].id
 
         logger.debug(f"Completed verification for repository={repository_name}")
 
@@ -135,11 +135,11 @@ async def run_downloader(repository_name: str, max_concurrent_tasks: int = 4):
         logger.debug(f"Starting PDF downloads for {repository_name} with concurrency={max_concurrent_tasks}")
         semaphore = asyncio.Semaphore(max_concurrent_tasks)
 
-        offset = 0
+        last_id = None
         limit = 100
 
         while True:
-            refs = await load_references_needing_download(repository_name, limit, offset)
+            refs = await load_references_needing_download(repository_name, limit, last_id=last_id)
             if not refs:
                 break
 
@@ -151,7 +151,7 @@ async def run_downloader(repository_name: str, max_concurrent_tasks: int = 4):
                 logger.error(f"Error downloading references batch: {e}")
                 continue
 
-            offset += limit
+            last_id = refs[-1].id
 
         logger.debug(f"Completed PDF downloads for repository={repository_name}")
 
@@ -178,11 +178,11 @@ async def run_verifier_sequential(repository_name: str, delay_between_tasks: flo
     async with repository_cls() as repository:
         logger.debug(f"Starting sequential verification for {repository_name}, delay={delay_between_tasks}")
 
-        offset = 0
+        last_id = None
         limit = 100
 
         while True:
-            refs = await load_unverified_references(repository_name, limit, offset)
+            refs = await load_unverified_references(repository_name, limit, last_id=last_id)
             if not refs:
                 break
 
@@ -193,7 +193,7 @@ async def run_verifier_sequential(repository_name: str, delay_between_tasks: flo
                     logger.error(f"Error verifying reference '{r.title}': {e}")
                 await asyncio.sleep(delay_between_tasks)
 
-            offset += limit
+            last_id = refs[-1].id
 
         logger.debug(f"Completed sequential verification for {repository_name}")
 
@@ -213,11 +213,11 @@ async def run_downloader_sequential(repository_name: str, delay_between_tasks: f
     async with repository_cls() as repository:
         logger.debug(f"Starting sequential downloads for {repository_name}, delay={delay_between_tasks}")
 
-        offset = 0
+        last_id = None
         limit = 100
 
         while True:
-            refs = await load_references_needing_download(repository_name, limit, offset)
+            refs = await load_references_needing_download(repository_name, limit, last_id=last_id)
             if not refs:
                 break
 
@@ -228,7 +228,7 @@ async def run_downloader_sequential(repository_name: str, delay_between_tasks: f
                     logger.error(f"Error downloading reference '{r.title}': {e}")
                 await asyncio.sleep(delay_between_tasks)
 
-            offset += limit
+            last_id = refs[-1].id
 
         logger.debug(f"Completed sequential downloads for {repository_name}")
 
