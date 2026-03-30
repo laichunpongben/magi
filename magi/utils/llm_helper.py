@@ -27,9 +27,18 @@ def get_llm_model(model_id=None, api_key=None, **kwargs):
 
     logger.debug(f"Selecting LLM model based on provider: {provider}")
 
+    # Use provider-aware default model_id
+    if not model_id:
+        if provider == "gemini":
+            model_id = "gemini-2.0-flash-exp"
+        else:
+            model_id = OPENAI_MODEL
+
     # Use the provided api_key if available, otherwise fall back to the default
-    model_id = model_id or OPENAI_MODEL
     api_key = api_key or OPENAI_API_KEY or GOOGLE_API_KEY
+
+    # kwargs that are OpenAI-specific and unsupported by Gemini
+    _OPENAI_ONLY_KWARGS = {"response_format", "structured_outputs"}
 
     if provider == "openai":
         if not api_key:
@@ -42,9 +51,18 @@ def get_llm_model(model_id=None, api_key=None, **kwargs):
         if not GOOGLE_API_KEY:
             logger.error("GOOGLE_API_KEY is missing.")
             raise ValueError("GOOGLE_API_KEY is not set in config.py or environment variables.")
+
+        # Filter out OpenAI-specific kwargs that Gemini does not support
+        unsupported = {k: v for k, v in kwargs.items() if k in _OPENAI_ONLY_KWARGS}
+        if unsupported:
+            logger.warning(
+                f"Gemini provider does not support kwargs: {list(unsupported.keys())}. "
+                "These will be ignored."
+            )
+        gemini_kwargs = {k: v for k, v in kwargs.items() if k not in _OPENAI_ONLY_KWARGS}
+
         logger.info("Using Gemini LLM model.")
-        return Gemini(id="gemini-2.0-flash-exp", api_key=GOOGLE_API_KEY)
-        # return Gemini(id="gemini-2.0-flash-thinking-exp-1219", api_key=GOOGLE_API_KEY)
+        return Gemini(id=model_id, api_key=GOOGLE_API_KEY, **gemini_kwargs)
     else:
         logger.warning(f"Unsupported LLM_PROVIDER '{LLM_PROVIDER}'. Defaulting to OpenAI.")
         if not api_key:
